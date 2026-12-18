@@ -1,6 +1,8 @@
+(() => {
+"use strict";
 const $ = id => document.getElementById(id);
 
-const STORAGE_KEY = "doodhDiary_v1";
+
 
 const DAY = 86400000;
 
@@ -14,7 +16,7 @@ let currentCustomer = null;
 let editingCustomer = null;
 let cycleIndex = 0;
 let toastTimer;
-let storageBlocked = false;
+
 
 function emptyData() {
     return {
@@ -26,58 +28,7 @@ function emptyData() {
     };
 }
 
-let data = loadData();
-
-function loadData() {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-
-        if (!saved) return emptyData();
-
-        const parsed = JSON.parse(saved);
-
-        if (!validData(parsed)) {
-            throw new Error("Invalid diary");
-        }
-
-        return parsed;
-
-    } catch {
-        storageBlocked = true;
-
-        alert(
-            "पुराना डेटा नहीं खुल पाया। बैकअप वापस लाएँ।"
-        );
-
-        return emptyData();
-    }
-}
-
-function saveData() {
-    if (storageBlocked) {
-        alert("डेटा सेव नहीं हो सकता। पहले बैकअप वापस लाएँ।");
-        return false;
-    }
-
-    try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(data)
-        );
-
-        return true;
-
-    } catch {
-        alert(
-            "डेटा सेव नहीं हुआ। फोन की स्टोरेज और ब्राउज़र सेटिंग्स जाँचें।"
-        );
-
-        data = loadData();
-
-        return false;
-    }
-}
-
+let data = emptyData();
 function toast(message) {
     clearTimeout(toastTimer);
 
@@ -131,13 +82,9 @@ function formatDate(date, includeDay = false) {
 }
 
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
+    const span = document.createElement("span");
+    span.textContent = String(value);
+    return span.innerHTML;
 }
 
 function milk(ml) {
@@ -379,7 +326,7 @@ function renderHome() {
     }).join("");
 }
 
-$("customerList").addEventListener("click", event => {
+$("customerList").addEventListener("click", async event => {
     const button = event.target.closest("[data-action]");
 
     if (!button) return;
@@ -456,7 +403,7 @@ $("customerList").addEventListener("click", event => {
         status
     };
 
-    if (!saveData()) {
+    if (!await saveData()) {
         renderHome();
         return;
     }
@@ -587,7 +534,7 @@ $("cancelForm").onclick = () => {
     $("customerDialog").close();
 };
 
-$("customerForm").onsubmit = event => {
+$("customerForm").onsubmit = async event => {
 
     event.preventDefault();
 
@@ -657,7 +604,7 @@ $("customerForm").onsubmit = event => {
         selectedDate = today();
     }
 
-    if (!saveData()) return;
+    if (!await saveData()) return;
 
     $("customerDialog").close();
 
@@ -677,11 +624,11 @@ $("settingsBtn").onclick = () => {
     renderSettings();
 };
 
-$("saveOwner").onclick = () => {
+$("saveOwner").onclick = async () => {
 
     data.owner = $("ownerInput").value.trim();
 
-    if (saveData()) {
+    if (await saveData()) {
         toast("नाम सेव हो गया।");
         renderHome();
     }
@@ -749,7 +696,7 @@ function managementRow(customer) {
     `;
 }
 
-$("settingsPage").addEventListener("click", event => {
+$("settingsPage").addEventListener("click", async event => {
 
     const button = event.target.closest("[data-manage]");
 
@@ -811,7 +758,7 @@ $("settingsPage").addEventListener("click", event => {
         }
     }
 
-    if (saveData()) {
+    if (await saveData()) {
         toast("जानकारी बदल गई।");
     }
 
@@ -962,7 +909,7 @@ $("nextCycle").onclick = () => {
     }
 };
 
-$("savePrice").onclick = () => {
+$("savePrice").onclick = async () => {
 
     const value = $("milkPrice").value;
 
@@ -980,7 +927,7 @@ $("savePrice").onclick = () => {
 
     data.prices[cycleKey()] = price;
 
-    if (saveData()) {
+    if (await saveData()) {
         renderHistory();
         toast("दूध का भाव सेव हो गया।");
     }
@@ -1012,11 +959,6 @@ $("historyList").addEventListener("click", event => {
 /* BACKUP AND RESTORE */
 
 $("backupBtn").onclick = () => {
-
-    if (storageBlocked) {
-        alert("पुराना डेटा नहीं खुल पाया।");
-        return;
-    }
 
     const file = new Blob(
         [JSON.stringify(data, null, 2)],
@@ -1141,26 +1083,22 @@ $("backupFile").onchange = async event => {
 
     try {
 
+        const beforeRead = revision;
         const restored = JSON.parse(await file.text());
+        if (beforeRead !== revision || busy) return alert("डायरी बदल गई है। दोबारा कोशिश करें।");
 
         if (!validData(restored)) {
             throw new Error("Invalid backup");
         }
 
         const approved = confirm(
-            "मौजूदा डायरी की जगह बैकअप का डेटा आ जाएगा। जारी रखें?"
+            `${account.email} की मौजूदा डायरी की जगह बैकअप का डेटा आ जाएगा। जारी रखें?`
         );
 
         if (!approved) return;
 
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(restored)
-        );
-
         data = restored;
-
-        storageBlocked = false;
+        if (!await saveData(true)) return;
 
         selectedDate = today();
 
@@ -1209,16 +1147,322 @@ setInterval(checkDateChange, 30000);
 
 window.addEventListener("focus", checkDateChange);
 
-/* OFFLINE SUPPORT */
-
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-
-        navigator.serviceWorker.register("./sw.js")
-            .catch(error => {
-                console.error("Offline setup failed", error);
-            });
-    });
+// Cloud diary. Firestore rules control access. No admin secret belongs here.
+const config = {
+  apiKey: "AIzaSyBfTUEqMLtL8IAtx7DmjG0HiAJbJb7GDwI",
+  authDomain: "doodh-diary-95a73.firebaseapp.com",
+  projectId: "doodh-diary-95a73",
+  storageBucket: "doodh-diary-95a73.firebasestorage.app",
+  messagingSenderId: "816922423095",
+  appId: "1:816922423095:web:1a5061a88d5fa2ea7774b2"
+};
+let F, A, auth, db, account, ref, revision = 0, busy = false;
+let pendingRemote = null, ready = false;
+const shell = document.querySelector(".app");
+shell.hidden = true;
+$("bottomNav").hidden = true;
+document.body.insertAdjacentHTML("afterbegin", `
+<section id="gate" class="app">
+  <div class="brand"><h1>दूध डायरी</h1><p>हर दिन, हर बूंद।</p></div>
+  <div class="settings-card" style="margin-top:30px">
+    <p role="status" id="notice">कनेक्ट हो रहा है…</p>
+    <form id="loginForm" hidden>
+      <label for="loginEmail">ईमेल</label>
+      <input id="loginEmail" type="email" autocomplete="username" required>
+      <label for="loginPass">पासवर्ड</label>
+      <input id="loginPass" type="password" autocomplete="current-password" required>
+      <button class="primary">लॉग इन करें</button>
+      <button type="button" id="resetPass" class="secondary">पासवर्ड भूल गए?</button>
+      <p class="description" style="margin-top:22px">डायरी क्लाउड में सेव होगी। अधिकृत एडमिन सहायता और रिपोर्ट के लिए ईमेल, ग्राहक और हिसाब देख सकते हैं।</p>
+      <button type="button" id="register" class="secondary">नया खाता बनाएँ</button>
+    </form>
+    <button id="retry" class="secondary" hidden>फिर से खोलें</button>
+    <button id="exitGate" class="secondary" hidden>लॉग आउट</button>
+  </div>
+</section>`);
+shell.querySelector("header").insertAdjacentHTML("afterend",
+  '<p role="status" id="syncState" class="description" style="margin:-12px 0 15px"></p>');
+$("settingsPage").insertAdjacentHTML("beforeend", `
+<section class="settings-card" style="overflow-wrap:anywhere">
+  <h3>मेरा खाता</h3><p id="emailLabel"></p>
+  <button id="versions" class="secondary">पुराने क्लाउड बैकअप</button>
+  <button id="adminPanel" hidden class="secondary">एडमिन डैशबोर्ड</button>
+  <button id="logout" class="secondary">लॉग आउट</button>
+</section>`);
+document.body.insertAdjacentHTML("beforeend", `
+<dialog id="cloudPanel" style="overflow-wrap:anywhere">
+<button id="closeCloud" class="secondary" style="position:sticky;top:0;margin:0 0 16px">बंद करें</button>
+<div id="report"></div></dialog>`);
+$("closeCloud").onclick = () => $("cloudPanel").close();
+$("retry").onclick = () => location.reload();
+function blocked(message) {
+  ready = false;
+  document.querySelectorAll("dialog[open]").forEach(el => el.close());
+  shell.hidden = $("bottomNav").hidden = $("loginForm").hidden = true;
+  $("gate").hidden = $("retry").hidden = false;
+  $("exitGate").hidden = !auth?.currentUser;
+  $("notice").textContent = message;
 }
+function problem(err) {
+  console.error(err.code || err.message);
+  return "कनेक्शन या अनुमति जाँचें। " + (err.code || "");
+}
+async function startCloud() {
+  const base = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
+  const [core, login, store] = await Promise.all(
+    ["app","auth","firestore"].map(name => import(base + name + ".js"))
+  );
+  F = store; A = login;
+  const app = core.initializeApp(config);
+  auth = A.getAuth(app);
+  db = F.getFirestore(app);
+  await auth.authStateReady();
+  account = auth.currentUser;
+  $("logout").onclick = $("exitGate").onclick = async () => {
+    if (busy) return;
+    await A.signOut(auth);
+    location.reload();
+  };
+  A.onAuthStateChanged(auth, next => {
+    if (next?.uid !== account?.uid) {
+      shell.hidden = true;
+      location.reload();
+    }
+  });
+  if (!account) {
+    $("notice").textContent = "अपनी डायरी खोलें";
+    $("loginForm").hidden = false;
+    return;
+  }
+  $("emailLabel").textContent = account.email;
+  ref = F.doc(db,"users",account.uid);
+  const snapshot = await F.getDocFromServer(ref);
+  if (snapshot.exists()) {
+    const row = snapshot.data();
+    data = await unpack(row);
+    revision = row.rev;
+  } else {
+    if (!await saveData()) throw new Error("Initial save failed");
+  }
+  const role = await F.getDocFromServer(F.doc(db,"admins",account.uid));
+  $("adminPanel").hidden = role.data()?.enabled !== true;
+  ready = true;
+  shell.hidden = false;
+  $("gate").hidden = true;
+  goHome();
+  indicate();
+  F.onSnapshot(ref,{includeMetadataChanges:true}, snap => {
+    if (snap.metadata.hasPendingWrites) return;
+    if (snap.metadata.fromCache) {
+      if (!busy) $("syncState").textContent = "सर्वर से पुष्टि बाकी है";
+      return;
+    }
+    if (!snap.exists()) return blocked("डायरी उपलब्ध नहीं है।");
+    receive(snap.data()).catch(err => blocked(problem(err)));
+  }, err => blocked(problem(err)));
+}
+async function authenticate(kind) {
+  const email = $("loginEmail").value.trim();
+  const pass = $("loginPass").value;
+  if (!$("loginEmail").reportValidity()) return;
+  if (kind !== "reset" && !$("loginForm").reportValidity()) return;
+  if (kind === "new" && pass.length < 8) {
+    $("notice").textContent = "कम से कम 8 अक्षरों का पासवर्ड चुनें।"; return;
+  }
+  $("loginForm").inert = true;
+  try {
+    if (kind === "reset") {
+      await A.sendPasswordResetEmail(auth,email);
+      $("notice").textContent = "यदि खाता मौजूद है, तो ईमेल देखें।";
+    } else if (kind === "new") {
+      if (confirm("इस ईमेल से नया खाता बनाएँ? " + email))
+        await A.createUserWithEmailAndPassword(auth,email,pass);
+    } else await A.signInWithEmailAndPassword(auth,email,pass);
+  } catch(err) {
+    $("notice").textContent = "ईमेल, पासवर्ड और इंटरनेट जाँचें। " + err.code;
+  } finally { $("loginForm").inert = false; }
+}
+$("loginForm").onsubmit = e => {e.preventDefault(); authenticate("login");};
+$("register").onclick = () => authenticate("new");
+$("resetPass").onclick = () => authenticate("reset");
 
-renderHome();
+async function pack(value) {
+  if (!validData(value)) throw Error("Invalid diary");
+  const blob = new Blob([JSON.stringify(value)]);
+  if (blob.size > 16000000) throw Error("Diary size limit");
+  const stream = blob.stream().pipeThrough(new CompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (bytes.length > 980000) throw Error("Diary size limit");
+  return F.Bytes.fromUint8Array(bytes);
+}
+async function unpack(row) {
+  if (!Number.isSafeInteger(row.rev) || row.rev < 1) throw Error("Unknown version");
+  const reader = new Blob([row.body.toUint8Array()]).stream()
+    .pipeThrough(new DecompressionStream("gzip")).getReader();
+  let n = 0;
+  const parts = [];
+  while (true) {
+    const {done,value} = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > 16000000) {await reader.cancel(); throw Error("Oversize");}
+    parts.push(value);
+  }
+  const result = JSON.parse(await new Blob(parts).text());
+  if (!validData(result)) throw Error("Invalid diary");
+  return result;
+}
+function indicate() {
+  $("syncState").textContent = busy ? "सेव हो रहा है… कृपया रुकें" :
+    navigator.onLine ? "✓ क्लाउड में सेव है" : "इंटरनेट बंद है • बदलाव सेव नहीं होंगे";
+}
+function lock(state) {
+  busy = state;
+  shell.inert = $("bottomNav").inert = state;
+  document.querySelectorAll("dialog").forEach(el => el.inert = state);
+  indicate();
+}
+window.addEventListener("offline",indicate);
+window.addEventListener("beforeunload",e => {
+  if (busy) {e.preventDefault(); e.returnValue = "";}
+});
+async function receive(row) {
+  if (row.rev <= revision) { if (!busy) indicate(); return; }
+  if (busy) {pendingRemote = row; return;}
+  const incoming = await unpack(row);
+  if (row.rev <= revision) return;
+  if (busy) {pendingRemote = row; return;}
+  if (document.querySelector("dialog[open]") || document.activeElement?.matches("input,select")) {
+    alert("दूसरे डिवाइस से बदलाव आया है। अधूरी एंट्री दोबारा भरें।");
+    location.reload(); return;
+  }
+  revision = row.rev;
+  data = incoming;
+  renderHome();
+  if (!$("settingsPage").hidden) renderSettings();
+  if (!$("historyPage").hidden) {
+    currentCustomer = data.customers.find(c => c.id === currentCustomer?.id);
+    if (currentCustomer) renderHistory(); else goHome();
+  }
+  indicate();
+  toast("डायरी अपडेट हो गई।");
+}
+async function saveData(restore = false) {
+  if (busy || !account || auth.currentUser?.uid !== account.uid) return false;
+  lock(true);
+  const expected = revision;
+  const date = today();
+  try {
+    const body = await pack(data);
+    await F.runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      const old = snap.data();
+      if ((snap.exists() ? old.rev : 0) !== expected) throw Error("Conflict");
+      // Save the previous version on the first write of a new day and before imports.
+      if (old && (restore || old.day !== date)) {
+        tx.set(F.doc(F.collection(ref,"backups")),{
+          rev:old.rev,body:old.body,day:old.day,created:F.serverTimestamp()
+        });
+      }
+      tx.set(ref,{email:account.email,day:date,rev:expected+1,body,updated:F.serverTimestamp()});
+    });
+    revision = expected + 1;
+    return true;
+  } catch(err) {
+    const message = err.message === "Conflict" ? "दूसरे डिवाइस की डायरी बदल गई है।" :
+      err.message === "Diary size limit" ? "डायरी की स्टोरेज सीमा पूरी हुई।" : problem(err);
+    blocked("सेव की पुष्टि नहीं हुई। " + message + " दोबारा खोलकर एंट्री जाँचें।");
+    return false;
+  } finally {
+    lock(false);
+    const remote = pendingRemote;
+    pendingRemote = null;
+    if (remote && ready) setTimeout(() => receive(remote).catch(err=>blocked(problem(err))),0);
+  }
+}
+function line(parent, tag, message) {
+  const el = document.createElement(tag);
+  el.textContent = message;
+  parent.append(el);
+  return el;
+}
+function panel(title) {
+  const root = $("report");
+  root.replaceChildren();
+  line(root,"h3",title);
+  $("cloudPanel").showModal();
+  return root;
+}
+$("versions").onclick = async () => {
+  const root = panel("पिछले 30 बैकअप");
+  try {
+    const snaps = await F.getDocsFromServer(F.query(F.collection(ref,"backups"),
+      F.orderBy("created","desc"), F.limit(30)));
+    if (snaps.empty) line(root,"p","अभी कोई पुराना बैकअप नहीं है।");
+    snaps.forEach(snap => {
+      const row = snap.data();
+      const btn = line(root,"button",row.day + " · संस्करण " + row.rev + " वापस लाएँ");
+      btn.className = "secondary";
+      btn.onclick = async () => {
+        const previous = revision;
+        try {
+          const restored = await unpack(row);
+          if (busy || revision !== previous || !$("cloudPanel").open) return;
+          if (!confirm("इस बैकअप से पूरी डायरी बदलें? " + restored.customers.length + " ग्राहक")) return;
+          data = restored;
+          if (await saveData(true)) location.reload();
+        } catch {alert("बैकअप नहीं खुला।");}
+      };
+    });
+  } catch(err) {line(root,"p",problem(err));}
+};
+$("adminPanel").onclick = async () => {
+  const root = panel("एडमिन • केवल देखने के लिए");
+  try {
+    const list = await F.getDocsFromServer(F.collection(db,"users"));
+    line(root,"p","डायरी की संख्या • " + list.size);
+    line(root,"small","राशि दर्ज भाव से निकाली गई है। बिना भाव का दूध शामिल नहीं है।");
+    for (const snap of list.docs) {
+      const row = snap.data();
+      const group = document.createElement("details");
+      group.className = "settings-card";
+      root.append(group);
+      const heading = line(group,"summary",String(row.email || snap.id));
+      line(group,"small","UID " + snap.id);
+      try {
+        const diary = await unpack(row);
+        heading.textContent = (diary.owner || "डायरी") + " · " + String(row.email || snap.id);
+        const clients = new Map(diary.customers.map(c=>[c.id,c]));
+        const totals = new Map();
+        let liters = 0, sales = 0;
+        const log = document.createElement("details");
+        line(log,"summary","दैनिक एंट्री");
+        for (const [key,r] of Object.entries(diary.records).sort().reverse()) {
+          const [id,date] = key.split("_");
+          const c = clients.get(id);
+          const cycle = Math.floor(difference(c.start,date)/30);
+          const rate = diary.prices[id+"_"+cycle];
+          let label = r.status === "skipped" ? "दूध नहीं लिया" : "बाकी";
+          if (r.status === "delivered") {
+            const qty = r.ml/1000;
+            const cost = qty*(rate ?? 0);
+            liters += qty; sales += cost;
+            const month = date.slice(0,7);
+            totals.set(month,(totals.get(month)||0)+cost);
+            label = milk(r.ml) + " · " + (rate == null ? "भाव बाकी" : money(cost));
+          }
+          line(log,"p",[date,c.name,shiftName(c.shift),label].join(" · "));
+        }
+        line(group,"p",clients.size+" ग्राहक · "+Number(liters.toFixed(3))+" L · "+money(sales));
+        for (const [month,total] of totals) line(group,"p",month+" · "+money(total));
+        const names = document.createElement("details");
+        line(names,"summary","ग्राहक");
+        for (const c of clients.values()) line(names,"p",c.name+" · "+shiftName(c.shift)+" · "+(c.archived?"पुराने":milk(regularQuantity(c,today()))));
+        group.append(names,log);
+      } catch {line(group,"p","डायरी नहीं खुली।");}
+    }
+  } catch(err) {line(root,"p",problem(err));}
+};
+startCloud().catch(err => blocked(problem(err)));
+
+})();
