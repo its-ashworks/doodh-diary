@@ -2,8 +2,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
 
-
-
 const DAY = 86400000;
 
 let shift = new Date().getHours() < 15
@@ -16,7 +14,6 @@ let currentCustomer = null;
 let editingCustomer = null;
 let cycleIndex = 0;
 let toastTimer;
-
 
 function emptyData() {
     return {
@@ -149,7 +146,7 @@ function showPage(page) {
     $("settingsPage").hidden = page !== "settings";
     $("bottomNav").hidden = page !== "home";
 
-    $("dropdown").hidden = true;
+    $("settingsBtn").hidden = page === "settings";
 
     window.scrollTo(0, 0);
 }
@@ -159,6 +156,8 @@ function goHome() {
     renderHome();
 }
 
+// Diary presentation only. The rules and cloud records are unchanged.
+const firstLetter = name => Array.from(name.trim())[0]?.toUpperCase() || "•";
 function renderHome() {
     const morning = shift === "morning";
 
@@ -166,7 +165,7 @@ function renderHome() {
 
     document.querySelector(
         'meta[name="theme-color"]'
-    ).content = morning ? "#F8F1E6" : "#E9F1EF";
+    ).content = getComputedStyle(document.body).getPropertyValue("--paper").trim();
 
     $("greeting").textContent =
         morning ? "सुप्रभात," : "शुभ संध्या,";
@@ -182,13 +181,13 @@ function renderHome() {
         formatDate(selectedDate, true);
 
     $("skyIcon").textContent = morning ? "☀" : "☾";
-    $("decoration").textContent = morning ? "💧" : "✦";
-
-    $("listTitle").textContent =
-        `${shiftName(shift)} की सूची`;
+    $("decoration").textContent = morning ? "✧" : "✦";
 
     $("morningBtn").classList.toggle("active", morning);
     $("eveningBtn").classList.toggle("active", !morning);
+
+    $("morningBtn").setAttribute("aria-pressed", String(morning));
+    $("eveningBtn").setAttribute("aria-pressed", String(!morning));
 
     $("todayBtn").textContent =
         selectedDate === today() ? "आज" : "आज पर जाएँ";
@@ -204,15 +203,22 @@ function renderHome() {
             ["delivered", "skipped"].includes(record.status);
     }).length;
 
-    $("progress").textContent =
-        `${completed} / ${customers.length}`;
-
-    $("progressBar").style.width =
-        customers.length
-            ? `${completed / customers.length * 100}%`
-            : "0%";
-
     const list = $("customerList");
+    const summary = $("milkSummary");
+    let total = 0, given = 0;
+    for (const c of customers) {
+        const entry = getRecord(c.id,selectedDate);
+        if (entry?.status === "skipped") continue;
+        total += entry?.ml ?? regularQuantity(c,selectedDate);
+        if (entry?.status === "delivered") given += entry.ml;
+    }
+    summary.hidden = !customers.length;
+    $("planned").textContent = (total / 1000) + " L";
+    $("given").textContent = (given / 1000) + " L";
+    $("finished").textContent = completed + "/" + customers.length;
+    $("progressBar").max = customers.length || 1;
+    $("progressBar").value = completed;
+    $("progress").textContent = customers.length ? (completed === customers.length ? "सूची पूरी" : (customers.length-completed)+" बाकी") : "0 ग्राहक";
 
     if (!customers.length) {
         list.innerHTML = `
@@ -245,11 +251,11 @@ function renderHome() {
                 <div class="card-top">
 
                     <button class="customer-name"
-                        data-action="history">
+                        data-action="history" title="हिसाब देखें">
 
-                        ${escapeHTML(customer.name)}
-
-                        <small>हिसाब देखें ›</small>
+                        <span class="initial" aria-hidden="true">${escapeHTML(firstLetter(customer.name))}</span>
+                        <span class="identity">${escapeHTML(customer.name)}
+                        <small>${delivered ? "दूध दिया गया" : skipped ? "दूध नहीं लिया" : "देना बाकी है"}</small></span>
 
                     </button>
 
@@ -265,7 +271,8 @@ function renderHome() {
                             <span>
 
                                 <svg viewBox="0 0 24 24">
-                                    <path d="M5 12L10 17L20 7"/>
+                                    <path class="drop" d="M12 1.5C10 5 4.6 10 4.6 14.7a7.4 7.4 0 1 0 14.8 0C19.4 10 14 5 12 1.5Z"/>
+                                    <path class="mark" d="m8.4 14.2 2.5 2.6 4.9-5.4"/>
                                 </svg>
 
                             </span>
@@ -281,7 +288,7 @@ function renderHome() {
 
                         <span class="status-text">
                             ${delivered
-                                ? `✓ ${milk(quantity)} दिया`
+                                ? `${milk(quantity)}`
                                 : "आज छुट्टी"}
                         </span>
 
@@ -301,7 +308,7 @@ function renderHome() {
 
                             <button class="quantity-value"
                                 data-action="custom">
-                                ${milk(quantity)}
+                                ${quantity < 1000 ? quantity : quantity/1000} <small>${quantity < 1000 ? "ml" : "L"}</small>
                             </button>
 
                             <button data-action="plus"
@@ -472,16 +479,6 @@ $("todayBtn").onclick = () => {
     selectedDate = today();
     renderHome();
 };
-
-$("menuBtn").onclick = () => {
-    $("dropdown").hidden = !$("dropdown").hidden;
-};
-
-document.addEventListener("click", event => {
-    if (!event.target.closest("header")) {
-        $("dropdown").hidden = true;
-    }
-});
 
 document.querySelectorAll("[data-home]").forEach(button => {
     button.onclick = goHome;
@@ -1158,41 +1155,7 @@ const config = {
 };
 let F, A, auth, db, account, ref, revision = 0, busy = false;
 let pendingRemote = null, ready = false;
-const shell = document.querySelector(".app");
-shell.hidden = true;
-$("bottomNav").hidden = true;
-document.body.insertAdjacentHTML("afterbegin", `
-<section id="gate" class="app">
-  <div class="brand"><h1>दूध डायरी</h1><p>हर दिन, हर बूंद।</p></div>
-  <div class="settings-card" style="margin-top:30px">
-    <p role="status" id="notice">कनेक्ट हो रहा है…</p>
-    <form id="loginForm" hidden>
-      <label for="loginEmail">ईमेल</label>
-      <input id="loginEmail" type="email" autocomplete="username" required>
-      <label for="loginPass">पासवर्ड</label>
-      <input id="loginPass" type="password" autocomplete="current-password" required>
-      <button class="primary">लॉग इन करें</button>
-      <button type="button" id="resetPass" class="secondary">पासवर्ड भूल गए?</button>
-      <p class="description" style="margin-top:22px">डायरी क्लाउड में सेव होगी। अधिकृत एडमिन सहायता और रिपोर्ट के लिए ईमेल, ग्राहक और हिसाब देख सकते हैं।</p>
-      <button type="button" id="register" class="secondary">नया खाता बनाएँ</button>
-    </form>
-    <button id="retry" class="secondary" hidden>फिर से खोलें</button>
-    <button id="exitGate" class="secondary" hidden>लॉग आउट</button>
-  </div>
-</section>`);
-shell.querySelector("header").insertAdjacentHTML("afterend",
-  '<p role="status" id="syncState" class="description" style="margin:-12px 0 15px"></p>');
-$("settingsPage").insertAdjacentHTML("beforeend", `
-<section class="settings-card" style="overflow-wrap:anywhere">
-  <h3>मेरा खाता</h3><p id="emailLabel"></p>
-  <button id="versions" class="secondary">पुराने क्लाउड बैकअप</button>
-  <button id="adminPanel" hidden class="secondary">एडमिन डैशबोर्ड</button>
-  <button id="logout" class="secondary">लॉग आउट</button>
-</section>`);
-document.body.insertAdjacentHTML("beforeend", `
-<dialog id="cloudPanel" style="overflow-wrap:anywhere">
-<button id="closeCloud" class="secondary" style="position:sticky;top:0;margin:0 0 16px">बंद करें</button>
-<div id="report"></div></dialog>`);
+const shell = $("diary");
 $("closeCloud").onclick = () => $("cloudPanel").close();
 $("retry").onclick = () => location.reload();
 function blocked(message) {

@@ -1,437 +1,190 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hi">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#F8F1E6">
-
-    <title>दूध डायरी</title>
-
-    <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e7bd97">
+  <title>दूध डायरी</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css?v=paper2">
+  <script defer src="script.js?v=paper2"></script>
 </head>
-
 <body class="morning">
-
-    <div class="app">
-
-        <header>
-
-            <div class="brand">
-                <h1>दूध डायरी</h1>
-                <p>हर दिन, हर बूंद।</p>
-            </div>
-
-            <button class="hamburger" id="menuBtn" aria-label="मेन्यू">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-
-            <div class="dropdown" id="dropdown" hidden>
-                <button id="settingsBtn">⚙ सेटिंग्स</button>
-            </div>
-
-        </header>
-
-        <!-- HOME PAGE -->
-
-        <main id="homePage">
-
-            <section class="hero">
-
-                <div class="hero-content">
-
-                    <div class="date" id="dateText"></div>
-
-                    <h2 id="greeting">सुप्रभात</h2>
-
-                    <h3 id="ownerName"></h3>
-
-                    <p id="heroPhrase">
-                        एक अच्छी सुबह की शुरुआत।
-                    </p>
-
-                </div>
-
-                <div class="illustration">
-
-                    <div id="skyIcon">☀</div>
-
-                    <svg viewBox="0 0 180 165"
-                        class="cow"
-                        xmlns="http://www.w3.org/2000/svg">
-
-                        <defs>
-                            <filter id="ink">
-                                <feTurbulence type="fractalNoise"
-                                    baseFrequency=".08"
-                                    numOctaves="3"
-                                    result="noise" />
-
-                                <feDisplacementMap in="SourceGraphic"
-                                    in2="noise"
-                                    scale="2" />
-                            </filter>
-                        </defs>
-
-                        <g fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.7"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            filter="url(#ink)">
-
-                            <path d="M52 55 Q25 49 29 18
-                                     Q42 36 63 34" />
-
-                            <path d="M128 55 Q155 49 151 18
-                                     Q138 36 117 34" />
-
-                            <path d="M49 54 Q17 40 9 60
-                                     Q23 84 49 70" />
-
-                            <path d="M131 54 Q163 40 171 60
-                                     Q157 84 131 70" />
-
-                            <path d="M48 60 Q46 28 90 30
-                                     Q134 28 132 60
-                                     L124 108
-                                     Q120 139 90 140
-                                     Q60 139 56 108 Z" />
-
-                            <path d="M70 31 Q65 17 79 22
-                                     Q86 8 94 23
-                                     Q109 15 112 32" />
-
-                            <path d="M61 68 Q69 61 77 68" />
-                            <path d="M103 68 Q111 61 119 68" />
-
-                            <ellipse cx="70" cy="76"
-                                rx="3" ry="5" fill="currentColor" />
-
-                            <ellipse cx="110" cy="76"
-                                rx="3" ry="5" fill="currentColor" />
-
-                            <ellipse cx="90" cy="111"
-                                rx="36" ry="23" />
-
-                            <ellipse cx="75" cy="108"
-                                rx="4" ry="6" />
-
-                            <ellipse cx="105" cy="108"
-                                rx="4" ry="6" />
-
-                            <path d="M78 121 Q90 129 102 121" />
-
-                            <path d="M52 49 Q72 35 83 49
-                                     Q76 58 80 78
-                                     Q65 87 54 76" />
-
-                            <path d="M62 134 Q90 151 118 134" />
-
-                            <path d="M84 144 L96 144
-                                     L100 157 L80 157 Z" />
-
-                            <path d="M90 157 L90 161" />
-
-                            <path d="M17 59 Q30 56 40 64" />
-                            <path d="M163 59 Q150 56 140 64" />
-
-                        </g>
-
-                    </svg>
-
-                    <span class="decoration" id="decoration">✦</span>
-
-                </div>
-
-            </section>
-
-            <section class="date-navigation">
-
-                <button id="prevDate" aria-label="पिछला दिन">‹</button>
-
-                <button id="todayBtn">आज</button>
-
-                <button id="nextDate" aria-label="अगला दिन">›</button>
-
-            </section>
-
-            <section class="list-heading">
-
-                <h2 id="listTitle">सुबह की सूची</h2>
-
-                <div class="progress" id="progress">0 / 0</div>
-
-            </section>
-
-            <div class="progress-track">
-                <div id="progressBar"></div>
-            </div>
-
-            <section id="customerList"></section>
-
-            <button class="add-customer" id="addCustomerBtn">
-                ＋ नया ग्राहक जोड़ें
-            </button>
-
-        </main>
-
-        <!-- CUSTOMER HISTORY -->
-
-        <main id="historyPage" hidden>
-
-            <div class="page-heading">
-
-                <button class="back" data-home>‹</button>
-
-                <div>
-                    <h2 id="historyName"></h2>
-                    <p id="historyShift"></p>
-                </div>
-
-            </div>
-
-            <section class="bill-card">
-
-                <div class="cycle-navigation">
-
-                    <button id="prevCycle">‹</button>
-
-                    <strong id="cycleTitle"></strong>
-
-                    <button id="nextCycle">›</button>
-
-                </div>
-
-                <p id="cycleDates"></p>
-
-                <div class="bill-summary">
-
-                    <div>
-                        <small>कुल दूध</small>
-                        <h2 id="totalMilk">0 लीटर</h2>
-                    </div>
-
-                    <div>
-                        <small>कुल रकम</small>
-                        <h2 id="totalBill">₹0</h2>
-                    </div>
-
-                </div>
-
-                <label for="milkPrice">दूध का भाव (₹ प्रति लीटर)</label>
-
-                <input type="number"
-                    id="milkPrice"
-                    placeholder="भाव दर्ज करें"
-                    min="0"
-                    step="0.01">
-
-                <button class="primary" id="savePrice">
-                    भाव सेव करें
-                </button>
-
-            </section>
-
-            <section class="history-section">
-
-                <h3>हर दिन का हिसाब</h3>
-
-                <div id="historyList"></div>
-
-            </section>
-
-        </main>
-
-        <!-- SETTINGS -->
-
-        <main id="settingsPage" hidden>
-
-            <div class="page-heading">
-
-                <button class="back" data-home>‹</button>
-
-                <h2>सेटिंग्स</h2>
-
-            </div>
-
-            <section class="settings-card">
-
-                <h3>आपकी जानकारी</h3>
-
-                <label for="ownerInput">आपका नाम</label>
-
-                <input id="ownerInput"
-                    type="text"
-                    placeholder="अपना नाम लिखें">
-
-                <button class="primary" id="saveOwner">
-                    सेव करें
-                </button>
-
-            </section>
-
-            <section class="settings-card">
-
-                <h3>ग्राहकों की जानकारी</h3>
-
-                <div id="manageCustomers"></div>
-
-                <button class="primary" id="settingsAdd">
-                    ＋ ग्राहक जोड़ें
-                </button>
-
-            </section>
-
-            <section class="settings-card">
-
-                <h3>पुराने ग्राहक</h3>
-
-                <div id="archivedCustomers"></div>
-
-            </section>
-
-            <section class="settings-card">
-
-                <h3>डेटा और बैकअप</h3>
-
-                <p class="description">
-                    अपनी डायरी का बैकअप सुरक्षित रखें।
-                </p>
-
-                <button class="primary" id="backupBtn">
-                    ↓ बैकअप डाउनलोड करें
-                </button>
-
-                <button class="secondary" id="restoreBtn">
-                    ↑ बैकअप वापस लाएँ
-                </button>
-
-                <input type="file"
-                    id="backupFile"
-                    accept=".json"
-                    hidden>
-
-            </section>
-
-        </main>
-
+  <noscript>डायरी खोलने के लिए JavaScript चालू करें।</noscript>
+  <!-- Sign-in -->
+  <section id="gate" class="app">
+    <div class="brand"><h1>दूध डायरी</h1><p>हर दिन, हर बूंद।</p></div>
+    <div class="settings-card">
+      <p role="status" id="notice">कनेक्ट हो रहा है…</p>
+      <form id="loginForm" hidden>
+        <label for="loginEmail">ईमेल</label>
+        <input id="loginEmail" type="email" autocomplete="username" required>
+        <label for="loginPass">पासवर्ड</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required>
+        <button class="primary">लॉग इन करें</button>
+        <button type="button" id="resetPass" class="secondary">पासवर्ड भूल गए?</button>
+        <p class="description">डायरी क्लाउड में सेव होगी। अधिकृत एडमिन सहायता और रिपोर्ट के लिए ईमेल, ग्राहक और हिसाब देख सकते हैं।</p>
+        <button type="button" id="register" class="secondary">नया खाता बनाएँ</button>
+      </form>
+      <button id="retry" class="secondary" hidden>फिर से खोलें</button>
+      <button id="exitGate" class="secondary" hidden>लॉग आउट</button>
     </div>
+  </section>
+  <div class="app" id="diary" hidden>
+    <header>
+      <div class="brand">
+        <h1>दूध डायरी</h1>
+        <p>हर दिन, हर बूंद।</p>
+      </div>
+      <button type="button" id="settingsBtn" aria-controls="settingsPage">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9.6 2-.5 2.2-1.7 1-2.2-.7L2.8 8.6l1.7 1.6v3.6l-1.7 1.6 2.4 4.1 2.2-.7 1.7 1 .5 2.2h4.8l.5-2.2 1.7-1 2.2.7 2.4-4.1-1.7-1.6v-3.6l1.7-1.6-2.4-4.1-2.2.7-1.7-1-.5-2.2Z"/>
+          <circle cx="12" cy="12" r="3.4"/>
+        </svg>
+        सेटिंग्स
+      </button>
+    </header>
+    <p id="syncState" role="status" class="description"></p>
 
-    <!-- BOTTOM NAVIGATION -->
-
-    <nav id="bottomNav">
-
-        <button id="morningBtn" class="nav-btn active">
-
-            <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2V5 M12 19V22
-                         M2 12H5 M19 12H22
-                         M5 5L7 7 M17 17L19 19
-                         M5 19L7 17 M17 7L19 5" />
-            </svg>
-
-            सुबह
-
-        </button>
-
-        <button id="eveningBtn" class="nav-btn">
-
-            <svg viewBox="0 0 24 24">
-                <path d="M20 15A9 9 0 0 1 9 3
-                         A9 9 0 1 0 20 15Z" />
-                <path d="M17 3V9 M14 6H20" />
-            </svg>
-
-            शाम
-
-        </button>
-
-    </nav>
-
-    <!-- CUSTOMER FORM -->
-
-    <dialog id="customerDialog">
-
-        <form id="customerForm">
-
-            <h2 id="formTitle">नया ग्राहक</h2>
-
-            <label for="customerName">ग्राहक का नाम</label>
-
-            <input id="customerName"
-                type="text"
-                placeholder="नाम लिखें"
-                required>
-
-            <label for="customerShift">दूध देने का समय</label>
-
-            <select id="customerShift">
-                <option value="morning">सुबह</option>
-                <option value="evening">शाम</option>
-            </select>
-
-            <label for="customerQuantity">रोज़ का दूध (लीटर)</label>
-
-            <input id="customerQuantity"
-                type="number"
-                min="0.001"
-                step="0.001"
-                value="1"
-                required>
-
-            <label for="startDate">शुरुआत की तारीख</label>
-
-            <input id="startDate" type="date" required>
-
-            <button class="primary" type="submit">
-                सेव करें
-            </button>
-
-            <button class="secondary"
-                type="button"
-                id="cancelForm">
-                रद्द करें
-            </button>
-
-        </form>
-
-    </dialog>
-
-    <!-- COMPLETION POPUP -->
-
-    <dialog id="completionDialog">
-
-        <div class="completion">
-
-            <div class="success-seal">✓</div>
-
-            <h2 id="completionTitle"></h2>
-
-            <p>आज की सूची पूरी हो गई।</p>
-
-            <button class="primary" id="closeCompletion">
-                बहुत बढ़िया!
-            </button>
-
+    <main id="homePage">
+      <section class="hero">
+        <div class="hero-content">
+          <div class="date" id="dateText"></div>
+          <h2 id="greeting"></h2>
+          <h3 id="ownerName"></h3>
+          <p id="heroPhrase"></p>
         </div>
+        <div class="illustration" aria-hidden="true">
+          <span id="skyIcon"></span><span id="decoration"></span>
+          <svg class="cow" viewBox="0 0 180 165">
+            <defs>
+              <filter id="ink">
+                <feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="3" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2"/>
+              </filter>
+            </defs>
+            <g filter="url(#ink)">
+              <path d="M52 55Q25 49 29 18Q42 36 63 34M128 55Q155 49 151 18Q138 36 117 34"/>
+              <path d="M49 54Q17 40 9 60Q23 84 49 70M131 54Q163 40 171 60Q157 84 131 70"/>
+              <path d="M48 60Q46 28 90 30Q134 28 132 60L124 108Q120 139 90 140Q60 139 56 108Z"/>
+              <path d="M70 31Q65 17 79 22Q86 8 94 23Q109 15 112 32M61 68Q69 61 77 68M103 68Q111 61 119 68"/>
+              <ellipse cx="70" cy="76" rx="3" ry="5" fill="currentColor"/>
+              <ellipse cx="110" cy="76" rx="3" ry="5" fill="currentColor"/>
+              <ellipse cx="90" cy="111" rx="36" ry="23"/>
+              <ellipse cx="75" cy="108" rx="4" ry="6"/>
+              <ellipse cx="105" cy="108" rx="4" ry="6"/>
+              <path d="M78 121Q90 129 102 121M52 49Q72 35 83 49Q76 58 80 78Q65 87 54 76M62 134Q90 151 118 134M84 144H96L100 157H80ZM90 157V161M17 59Q30 56 40 64M163 59Q150 56 140 64"/>
+            </g>
+          </svg>
+        </div>
+        <div id="milkSummary" hidden>
+          <div>कुल दूध<b id="planned"></b></div>
+          <div>दूध दिया गया<b id="given"></b></div>
+          <div>ग्राहक<b id="finished"></b></div>
+          <progress class="milkMeter" id="progressBar" aria-label="पूरी हुई एंट्री" max="1" value="0"></progress>
+        </div>
+      </section>
+      <section class="date-navigation" aria-label="तारीख चुनें">
+        <button id="prevDate" aria-label="पिछला दिन">‹</button>
+        <button id="todayBtn">आज</button>
+        <button id="nextDate" aria-label="अगला दिन">›</button>
+      </section>
+      <div class="list-heading"><h2>ग्राहक सूची</h2><span class="progress" id="progress"></span></div>
+      <section id="customerList"></section>
+      <button class="add-customer" id="addCustomerBtn">＋ नया ग्राहक जोड़ें</button>
+    </main>
 
-    </dialog>
+    <main id="historyPage" hidden>
+      <div class="page-heading">
+        <button class="back" data-home aria-label="वापस जाएँ">‹</button>
+        <div><h2 id="historyName"></h2><p id="historyShift"></p></div>
+      </div>
+      <section class="bill-card">
+        <div class="cycle-navigation">
+          <button id="prevCycle" aria-label="पिछला हिसाब">‹</button>
+          <strong id="cycleTitle"></strong>
+          <button id="nextCycle" aria-label="अगला हिसाब">›</button>
+        </div>
+        <p id="cycleDates"></p>
+        <div class="bill-summary">
+          <div><small>कुल दूध</small><h2 id="totalMilk"></h2></div>
+          <div><small>कुल रकम</small><h2 id="totalBill"></h2></div>
+        </div>
+        <label for="milkPrice">दूध का भाव (₹ प्रति लीटर)</label>
+        <input id="milkPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="भाव दर्ज करें">
+        <button class="primary" id="savePrice">भाव सेव करें</button>
+      </section>
+      <section class="history-section"><h3>हर दिन का हिसाब</h3><div id="historyList"></div></section>
+    </main>
 
-    <div id="toast" role="status"></div>
-
-    <script src="script.js"></script>
-
+    <main id="settingsPage" hidden>
+      <div class="page-heading">
+        <button class="back" data-home aria-label="डायरी पर वापस जाएँ">‹</button>
+        <h2>सेटिंग्स</h2>
+      </div>
+      <section class="settings-card">
+        <h3>आपकी जानकारी</h3>
+        <label for="ownerInput">आपका नाम</label>
+        <input id="ownerInput" placeholder="अपना नाम लिखें">
+        <button class="primary" id="saveOwner">सेव करें</button>
+      </section>
+      <section class="settings-card">
+        <h3>ग्राहकों की जानकारी</h3>
+        <div id="manageCustomers"></div>
+        <button class="primary" id="settingsAdd">＋ ग्राहक जोड़ें</button>
+      </section>
+      <section class="settings-card"><h3>पुराने ग्राहक</h3><div id="archivedCustomers"></div></section>
+      <section class="settings-card">
+        <h3>डेटा और बैकअप</h3>
+        <p class="description">अपनी डायरी का बैकअप सुरक्षित रखें।</p>
+        <button class="primary" id="backupBtn">↓ बैकअप डाउनलोड करें</button>
+        <button class="secondary" id="restoreBtn">↑ बैकअप वापस लाएँ</button>
+        <input type="file" id="backupFile" accept=".json" hidden>
+      </section>
+      <section class="settings-card">
+        <h3>मेरा खाता</h3><p id="emailLabel"></p>
+        <button id="versions" class="secondary">पुराने क्लाउड बैकअप</button>
+        <button id="adminPanel" hidden class="secondary">एडमिन डैशबोर्ड</button>
+        <button id="logout" class="secondary">लॉग आउट</button>
+      </section>
+    </main>
+  </div>
+  <nav id="bottomNav" aria-label="दूध देने का समय" hidden>
+    <button id="morningBtn" class="nav-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M5 19L7 17M17 7L19 5"/></svg>सुबह
+    </button>
+    <button id="eveningBtn" class="nav-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 3A9 9 0 1 0 20 15ZM17 3V9M14 6H20"/></svg>शाम
+    </button>
+  </nav>
+  <dialog id="customerDialog" aria-labelledby="formTitle">
+    <form id="customerForm">
+      <h2 id="formTitle">नया ग्राहक</h2>
+      <label for="customerName">ग्राहक का नाम</label>
+      <input id="customerName" required placeholder="नाम लिखें">
+      <label for="customerShift">दूध देने का समय</label>
+      <select id="customerShift"><option value="morning">सुबह</option><option value="evening">शाम</option></select>
+      <label for="customerQuantity">रोज़ का दूध (लीटर)</label>
+      <input id="customerQuantity" type="number" inputmode="decimal" min="0.001" step="0.001" value="1" required>
+      <label for="startDate">शुरुआत की तारीख</label>
+      <input id="startDate" type="date" required>
+      <button class="primary" type="submit">सेव करें</button>
+      <button class="secondary" type="button" id="cancelForm">रद्द करें</button>
+    </form>
+  </dialog>
+  <dialog id="completionDialog" aria-labelledby="completionTitle">
+    <div class="completion">
+      <div class="success-seal">✓</div>
+      <h2 id="completionTitle"></h2><p>आज की सूची पूरी हो गई।</p>
+      <button class="primary" id="closeCompletion">बहुत बढ़िया!</button>
+    </div>
+  </dialog>
+  <dialog id="cloudPanel">
+  <button id="closeCloud" class="secondary">बंद करें</button>
+  <div id="report"></div></dialog>
+  <div id="toast" role="status"></div>
 </body>
-
 </html>
